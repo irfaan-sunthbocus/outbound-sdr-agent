@@ -1,0 +1,27 @@
+# Secrets & environment
+.env
+.env.*
+*.env
+secrets.json
+credentials.json
+
+# n8n local data / credential store
+.n8n/
+*.credentials.json
+*-credentials.json
+
+# Exported workflows that may contain instanceId or test data
+# (commit only reviewed, scrubbed workflows under workflows/)
+*-export.json
+*.backup.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
