@@ -14,9 +14,13 @@ Triggered by a `POST` to the n8n production webhook (`/new-lead`) whenever a new
 
 ## 3. Pipeline map
 
-`Webhook → Normalize → SF dedup check → Create Lead → Hunter (→ Claude email fallback) → Merge → NeverBounce → deliverability gate → Claude score+email → parse → SF write-back → quality gate → send + Slack → Wait → Follow-up 1 → Wait → Follow-up 2`
+**Workflow 1 — `outbound-sdr-agent`:**
+`Webhook → Normalize → SF dedup check → Create Lead → Hunter (→ Claude email fallback) → Merge → NeverBounce → deliverability gate → Claude score+email → parse → SF write-back → quality gate → send + Slack → Wait → status check → Follow-up 1 → Wait → status check → Follow-up 2`
 
-Sequence state is written to the Lead at each stage via `Outreach_Sequence_Status__c` and `Sequence_Step__c`.
+**Workflow 2 — `reply-classifier-agent`** (independent, watches the inbox):
+`Gmail trigger → Claude classify (interested / not_interested / not_now) → parse → route → SF status update (+ Slack alert if interested)`
+
+Sequence state is written to the Lead at each stage via `Outreach_Sequence_Status__c` and `Sequence_Step__c`. **These two workflows are linked only through this shared Lead state** — workflow 1 reads the status before every follow-up; workflow 2 is the only thing that writes a non-`Active` status. This is what stops the cadence firing after someone has already replied.
 
 ## 4. Field reference
 
@@ -72,6 +76,7 @@ There is no separate dashboard by default; the Lead record itself is the state. 
 | Emails not sending | Gmail credential expired, or all leads scoring `low` | Re-auth Gmail; check the score distribution — a sudden all-`low` run points to a prompt/model issue, not a sending issue |
 | Rising `ai_generated` share | Hunter quota exhausted or key invalid | Check Hunter dashboard/quota; the pipeline keeps running on the fallback but with lower email confidence |
 | Duplicate leads created | Dedup check missed (e.g. company name spelled differently) | Dedup is on Company + Last Name; inconsistent company naming upstream is the usual cause |
+| Follow-up sent to someone who already replied | Should not happen — each follow-up gates on a fresh `Outreach_Sequence_Status__c` lookup. If it does, check that `reply-classifier-agent` is active and its Gmail trigger is polling; a stalled reply-classifier is the likely cause, not the cadence workflow itself |
 
 ## 9. Ownership & review cadence
 
