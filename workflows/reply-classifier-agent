@@ -1,0 +1,306 @@
+{
+  "name": "reply-classifier-agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "simple": false,
+        "filters": {
+          "readStatus": "unread",
+          "q": "subject:Re:"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [-800, 300],
+      "id": "22222222-0000-0000-0000-000000000001",
+      "name": "Monitor Gmail Replies",
+      "credentials": {
+        "gmailOAuth2": { "id": "REPLACE_GMAIL_CRED_ID", "name": "Gmail account" }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            { "name": "anthropic-version", "value": "2023-06-01" },
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-6\",\n  \"max_tokens\": 150,\n  \"system\": \"You classify inbound email replies to a cold outbound sequence. Respond with ONLY a valid JSON object, no markdown, no preamble. Schema: {\\\"category\\\": one of \\\"interested\\\" \\\"not_interested\\\" \\\"not_now\\\", \\\"reason\\\": string under 20 words}. interested = wants to talk, book a call, learn more, or asks a buying question. not_interested = clear rejection, not a fit, unsubscribe, or hostile. not_now = busy, bad timing, circle back later, or defer.\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"From: \" + ($json.from || '') + \" | Subject: \" + ($json.subject || '') + \" | Body: \" + ($json.text || $json.snippet || '')) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [-560, 300],
+      "id": "22222222-0000-0000-0000-000000000002",
+      "name": "Claude - Classify Reply",
+      "credentials": {
+        "httpHeaderAuth": { "id": "REPLACE_ANTHROPIC_CRED_ID", "name": "Anthropic API" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the classifier output; on failure default to 'not_now' so nothing is\n// mistakenly stopped or over-escalated on a bad parse - the safe middle state.\nconst raw = $input.first().json.content?.[0]?.text ?? '';\nlet parsed;\ntry {\n  parsed = JSON.parse(raw.trim());\n} catch (e) {\n  parsed = { category: 'not_now', reason: 'Parse error - defaulted to not_now for safe re-check' };\n}\nconst src = $('Monitor Gmail Replies').item.json;\nreturn [{\n  json: {\n    category: parsed.category,\n    reason: parsed.reason,\n    from: src.from,\n    subject: src.subject,\n    reply_snippet: (src.text || src.snippet || '').slice(0, 500)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-360, 300],
+      "id": "22222222-0000-0000-0000-000000000003",
+      "name": "Parse Classification"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": false, "typeValidation": "strict", "version": 2 },
+                "conditions": [
+                  {
+                    "id": "route-interested",
+                    "leftValue": "={{ $json.category.toLowerCase() }}",
+                    "rightValue": "interested",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "interested"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": false, "typeValidation": "strict", "version": 2 },
+                "conditions": [
+                  {
+                    "id": "route-notinterested",
+                    "leftValue": "={{ $json.category.toLowerCase() }}",
+                    "rightValue": "not_interested",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "not_interested"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": false, "typeValidation": "strict", "version": 2 },
+                "conditions": [
+                  {
+                    "id": "route-notnow",
+                    "leftValue": "={{ $json.category.toLowerCase() }}",
+                    "rightValue": "not_now",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "not_now"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "extra" }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [-140, 300],
+      "id": "22222222-0000-0000-0000-000000000004",
+      "name": "Route by Reply Type"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "#sdr-alerts", "mode": "name" },
+        "text": "=:tada: Positive reply!\n\nFrom: {{ $json.from }}\nSubject: {{ $json.subject }}\nWhy: {{ $json.reason }}\n\n\"{{ $json.reply_snippet }}\"\n\nA human should take this one over.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [180, 100],
+      "id": "22222222-0000-0000-0000-000000000005",
+      "name": "Notify Team - Interested",
+      "webhookId": "slack-interested-webhook",
+      "credentials": {
+        "slackApi": { "id": "REPLACE_SLACK_CRED_ID", "name": "Slack account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "conditionsUi": {
+            "conditionValues": [
+              { "field": "Email", "operation": "=equal", "value": "={{ $json.from }}" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [180, 260],
+      "id": "22222222-0000-0000-0000-000000000006",
+      "name": "SF - Find Lead (Interested)",
+      "alwaysOutputData": true,
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $json.Id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Outreach_Sequence_Status__c", "value": "Replied - Interested" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [400, 260],
+      "id": "22222222-0000-0000-0000-000000000007",
+      "name": "SF - Mark Interested",
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "conditionsUi": {
+            "conditionValues": [
+              { "field": "Email", "operation": "=equal", "value": "={{ $json.from }}" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [180, 420],
+      "id": "22222222-0000-0000-0000-000000000008",
+      "name": "SF - Find Lead (Not Interested)",
+      "alwaysOutputData": true,
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $json.Id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Outreach_Sequence_Status__c", "value": "Replied - Not Interested" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [400, 420],
+      "id": "22222222-0000-0000-0000-000000000009",
+      "name": "SF - Mark Not Interested (Stop)",
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "conditionsUi": {
+            "conditionValues": [
+              { "field": "Email", "operation": "=equal", "value": "={{ $json.from }}" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [180, 580],
+      "id": "22222222-0000-0000-0000-000000000010",
+      "name": "SF - Find Lead (Not Now)",
+      "alwaysOutputData": true,
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $json.Id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Outreach_Sequence_Status__c", "value": "Snoozed" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [400, 580],
+      "id": "22222222-0000-0000-0000-000000000011",
+      "name": "SF - Mark Snoozed",
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monitor Gmail Replies": { "main": [[{ "node": "Claude - Classify Reply", "type": "main", "index": 0 }]] },
+    "Claude - Classify Reply": { "main": [[{ "node": "Parse Classification", "type": "main", "index": 0 }]] },
+    "Parse Classification": { "main": [[{ "node": "Route by Reply Type", "type": "main", "index": 0 }]] },
+    "Route by Reply Type": {
+      "main": [
+        [
+          { "node": "Notify Team - Interested", "type": "main", "index": 0 },
+          { "node": "SF - Find Lead (Interested)", "type": "main", "index": 0 }
+        ],
+        [{ "node": "SF - Find Lead (Not Interested)", "type": "main", "index": 0 }],
+        [{ "node": "SF - Find Lead (Not Now)", "type": "main", "index": 0 }]
+      ]
+    },
+    "SF - Find Lead (Interested)": { "main": [[{ "node": "SF - Mark Interested", "type": "main", "index": 0 }]] },
+    "SF - Find Lead (Not Interested)": { "main": [[{ "node": "SF - Mark Not Interested (Stop)", "type": "main", "index": 0 }]] },
+    "SF - Find Lead (Not Now)": { "main": [[{ "node": "SF - Mark Snoozed", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveExecutionProgress": true
+  },
+  "tags": []
+}
