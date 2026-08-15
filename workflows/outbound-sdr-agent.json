@@ -1,0 +1,753 @@
+{
+  "name": "outbound-sdr-agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-lead",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-1200, 300],
+      "id": "11111111-0000-0000-0000-000000000001",
+      "name": "Lead Input Webhook",
+      "webhookId": "new-lead-webhook-id"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize raw inbound lead into a clean, predictable shape.\n// Everything downstream reads from this flat object, never from the raw webhook body.\nconst b = $input.first().json.body || {};\n\nconst clean = (s) => (typeof s === 'string' ? s.trim() : s);\n\nreturn [{\n  json: {\n    first_name: clean(b.first_name) || '',\n    last_name: clean(b.last_name) || '',\n    full_name: [clean(b.first_name), clean(b.last_name)].filter(Boolean).join(' '),\n    company: clean(b.company) || '',\n    domain: (clean(b.domain) || '').toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').replace(/\\/.*$/, ''),\n    title: clean(b.title) || '',\n    linkedin_url: clean(b.linkedin_url) || '',\n    source: 'inbound_webhook',\n    received_at: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-1000, 300],
+      "id": "11111111-0000-0000-0000-000000000002",
+      "name": "Normalize Lead Data"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "conditionsUi": {
+            "conditionValues": [
+              {
+                "field": "Company",
+                "operation": "=equal",
+                "value": "={{ $json.company }}"
+              },
+              {
+                "field": "LastName",
+                "operation": "=equal",
+                "value": "={{ $json.last_name }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [-800, 300],
+      "id": "11111111-0000-0000-0000-000000000003",
+      "name": "SF - Dedup Check",
+      "alwaysOutputData": true,
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dedup-check-cond",
+              "leftValue": "={{ $json.Id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-600, 300],
+      "id": "11111111-0000-0000-0000-000000000004",
+      "name": "Is New Lead?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dup-1",
+              "name": "status",
+              "value": "duplicate_skipped",
+              "type": "string"
+            },
+            {
+              "id": "dup-2",
+              "name": "existing_lead_id",
+              "value": "={{ $('SF - Dedup Check').item.json.Id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-400, 520],
+      "id": "11111111-0000-0000-0000-000000000005",
+      "name": "Duplicate - Skip"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "lastname": "={{ $('Normalize Lead Data').item.json.last_name }}",
+        "company": "={{ $('Normalize Lead Data').item.json.company }}",
+        "additionalFields": {
+          "firstname": "={{ $('Normalize Lead Data').item.json.first_name }}",
+          "title": "={{ $('Normalize Lead Data').item.json.title }}",
+          "website": "={{ $('Normalize Lead Data').item.json.domain }}"
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [-400, 200],
+      "id": "11111111-0000-0000-0000-000000000006",
+      "name": "SF - Create Lead",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.hunter.io/v2/email-finder",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "first_name",
+              "value": "={{ $('Normalize Lead Data').item.json.first_name }}"
+            },
+            {
+              "name": "last_name",
+              "value": "={{ $('Normalize Lead Data').item.json.last_name }}"
+            },
+            {
+              "name": "domain",
+              "value": "={{ $('Normalize Lead Data').item.json.domain }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [-150, 200],
+      "id": "11111111-0000-0000-0000-000000000007",
+      "name": "Hunter - Find Email",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_HUNTER_CRED_ID",
+          "name": "Hunter Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "hunter-found-cond",
+              "leftValue": "={{ $json.data?.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [100, 200],
+      "id": "11111111-0000-0000-0000-000000000008",
+      "name": "Hunter Found Email?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "hun-1",
+              "name": "email",
+              "value": "={{ $json.data.email }}",
+              "type": "string"
+            },
+            {
+              "id": "hun-2",
+              "name": "email_confidence",
+              "value": "={{ $json.data.score || 90 }}",
+              "type": "number"
+            },
+            {
+              "id": "hun-3",
+              "name": "enrichment_source",
+              "value": "hunter",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [350, 100],
+      "id": "11111111-0000-0000-0000-000000000009",
+      "name": "Normalize Hunter Result"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-6\",\n  \"max_tokens\": 100,\n  \"system\": \"You generate the single most likely corporate email address from a name and domain. Common patterns: firstname.lastname@domain, firstnamelastname@domain, flastname@domain, firstname@domain. Respond with ONLY the email address, no other text, no explanation, no quotes.\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Name: \" + $('Normalize Lead Data').item.json.full_name + \" | Domain: \" + $('Normalize Lead Data').item.json.domain) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [350, 320],
+      "id": "11111111-0000-0000-0000-000000000010",
+      "name": "Claude - Guess Email",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ANTHROPIC_CRED_ID",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ai-1",
+              "name": "email",
+              "value": "={{ $json.content[0].text.trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "ai-2",
+              "name": "email_confidence",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "ai-3",
+              "name": "enrichment_source",
+              "value": "ai_generated",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [600, 320],
+      "id": "11111111-0000-0000-0000-000000000011",
+      "name": "Normalize AI Result"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [850, 200],
+      "id": "11111111-0000-0000-0000-000000000012",
+      "name": "Merge Email Sources"
+    },
+    {
+      "parameters": {
+        "url": "https://api.neverbounce.com/v4/single/check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [1050, 200],
+      "id": "11111111-0000-0000-0000-000000000013",
+      "name": "NeverBounce - Validate",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_NEVERBOUNCE_CRED_ID",
+          "name": "NeverBounce Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "valid-1",
+              "leftValue": "={{ $json.result }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "valid-2",
+              "leftValue": "={{ $json.result === 'catchall' && ($('Merge Email Sources').item.json.email_confidence >= 85) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1250, 200],
+      "id": "11111111-0000-0000-0000-000000000014",
+      "name": "Email Deliverable?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-6\",\n  \"max_tokens\": 600,\n  \"system\": \"You are a GTM SDR agent. Given a lead, do two things and return them as one JSON object. First, score ICP fit 0-100 for a B2B SaaS company selling outbound/GTM automation to revenue teams (favour senior GTM/marketing/revenue titles at companies with a real web domain; penalise generic role-less or tiny/unclear companies). Second, write a short, human, non-spammy cold email. Respond with ONLY a valid JSON object, no markdown, no code fences, no preamble. Schema: {\\\"icp_score\\\": integer 0-100, \\\"quality_tier\\\": one of \\\"high\\\" \\\"medium\\\" \\\"low\\\", \\\"rationale\\\": string under 40 words, \\\"email_subject\\\": string under 60 chars, \\\"email_body\\\": string under 120 words}. Tiers: high = icp_score >= 80, medium = 60-79, low = below 60.\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Lead: \" + JSON.stringify({ full_name: $('Normalize Lead Data').item.json.full_name, title: $('Normalize Lead Data').item.json.title, company: $('Normalize Lead Data').item.json.company, domain: $('Normalize Lead Data').item.json.domain })) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [1500, 100],
+      "id": "11111111-0000-0000-0000-000000000015",
+      "name": "Claude - Score + Write Email",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ANTHROPIC_CRED_ID",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Claude's structured output. Hardened: bad output falls back to a safe low-tier\n// record flagged for manual review rather than crashing the run.\nconst raw = $input.first().json.content?.[0]?.text ?? '';\nlet parsed;\ntry {\n  parsed = JSON.parse(raw.trim());\n} catch (e) {\n  parsed = {\n    icp_score: 0,\n    quality_tier: 'low',\n    rationale: 'Parse error - flagged for manual review',\n    email_subject: '',\n    email_body: ''\n  };\n}\n\n// Carry forward the enrichment + lead context so downstream nodes have everything in one object.\nconst lead = $('Normalize Lead Data').item.json;\nconst enrich = $('Merge Email Sources').item.json;\nconst leadId = $('SF - Create Lead').item.json.id || $('SF - Create Lead').item.json.Id || '';\n\nreturn [{\n  json: {\n    salesforce_lead_id: leadId,\n    first_name: lead.first_name,\n    last_name: lead.last_name,\n    full_name: lead.full_name,\n    company: lead.company,\n    domain: lead.domain,\n    title: lead.title,\n    email: enrich.email,\n    email_confidence: enrich.email_confidence,\n    enrichment_source: enrich.enrichment_source,\n    icp_score: parsed.icp_score,\n    quality_tier: parsed.quality_tier,\n    rationale: parsed.rationale,\n    email_subject: parsed.email_subject,\n    email_body: parsed.email_body\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1700, 100],
+      "id": "11111111-0000-0000-0000-000000000016",
+      "name": "Parse AI Output"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $json.salesforce_lead_id }}",
+        "updateFields": {
+          "email": "={{ $json.email }}",
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "AI_Score__c", "value": "={{ $json.icp_score }}" },
+              { "fieldId": "AI_Rationale__c", "value": "={{ $json.rationale }}" },
+              { "fieldId": "Enrichment_Source__c", "value": "={{ $json.enrichment_source }}" },
+              { "fieldId": "Email_Confidence__c", "value": "={{ $json.email_confidence }}" },
+              { "fieldId": "Outreach_Sequence_Status__c", "value": "Pending" },
+              { "fieldId": "Sequence_Step__c", "value": 0 }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [1900, 100],
+      "id": "11111111-0000-0000-0000-000000000017",
+      "name": "SF - Update Enrichment",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "gate-1",
+              "leftValue": "={{ $('Parse AI Output').item.json.quality_tier }}",
+              "rightValue": "high",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "gate-2",
+              "leftValue": "={{ $('Parse AI Output').item.json.quality_tier }}",
+              "rightValue": "medium",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [2100, 100],
+      "id": "11111111-0000-0000-0000-000000000018",
+      "name": "Quality Gate (Med/High)"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse AI Output').item.json.email }}",
+        "subject": "={{ $('Parse AI Output').item.json.email_subject }}",
+        "message": "={{ $('Parse AI Output').item.json.email_body }}",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [2350, 0],
+      "id": "11111111-0000-0000-0000-000000000019",
+      "name": "Send Initial Email",
+      "webhookId": "send-initial-webhook",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_CRED_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $('Parse AI Output').item.json.salesforce_lead_id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Outreach_Sequence_Status__c", "value": "Active" },
+              { "fieldId": "Sequence_Step__c", "value": 1 }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [2550, 0],
+      "id": "11111111-0000-0000-0000-000000000020",
+      "name": "SF - Mark Active (Step 1)",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "#sdr-alerts", "mode": "name" },
+        "text": "=:rocket: Outreach started\n\nLead: {{ $('Parse AI Output').item.json.full_name }} ({{ $('Parse AI Output').item.json.title }})\nCompany: {{ $('Parse AI Output').item.json.company }}\nICP Score: {{ $('Parse AI Output').item.json.icp_score }} ({{ $('Parse AI Output').item.json.quality_tier }})\nEmail: {{ $('Parse AI Output').item.json.email }} (via {{ $('Parse AI Output').item.json.enrichment_source }})",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [2550, 160],
+      "id": "11111111-0000-0000-0000-000000000021",
+      "name": "Notify Team - Started",
+      "webhookId": "slack-started-webhook",
+      "credentials": {
+        "slackApi": { "id": "REPLACE_SLACK_CRED_ID", "name": "Slack account" }
+      }
+    },
+    {
+      "parameters": { "amount": 2, "unit": "days" },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2750, 0],
+      "id": "11111111-0000-0000-0000-000000000022",
+      "name": "Wait 2 Days",
+      "webhookId": "wait-2d-webhook"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse AI Output').item.json.email }}",
+        "subject": "=Re: {{ $('Parse AI Output').item.json.email_subject }}",
+        "message": "=Hi {{ $('Parse AI Output').item.json.first_name }},\n\nJust following up on my previous note - would love to show how we could help {{ $('Parse AI Output').item.json.company }} scale outbound without adding headcount.\n\nWorth a quick 15 minutes?\n\nBest",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [2950, 0],
+      "id": "11111111-0000-0000-0000-000000000023",
+      "name": "Follow-Up 1 (Day 2)",
+      "webhookId": "followup1-webhook",
+      "credentials": {
+        "gmailOAuth2": { "id": "REPLACE_GMAIL_CRED_ID", "name": "Gmail account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $('Parse AI Output').item.json.salesforce_lead_id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Sequence_Step__c", "value": 2 }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [3150, 0],
+      "id": "11111111-0000-0000-0000-000000000024",
+      "name": "SF - Step 2",
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": { "amount": 2, "unit": "days" },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [3350, 0],
+      "id": "11111111-0000-0000-0000-000000000025",
+      "name": "Wait 2 More Days",
+      "webhookId": "wait-2d-2-webhook"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse AI Output').item.json.email }}",
+        "subject": "=Re: {{ $('Parse AI Output').item.json.email_subject }}",
+        "message": "=Hi {{ $('Parse AI Output').item.json.first_name }},\n\nLast note from me - we recently helped a company similar to {{ $('Parse AI Output').item.json.company }} book 30+ meetings in their first month.\n\nOpen to seeing how?\n\nBest",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [3550, 0],
+      "id": "11111111-0000-0000-0000-000000000026",
+      "name": "Follow-Up 2 (Day 4)",
+      "webhookId": "followup2-webhook",
+      "credentials": {
+        "gmailOAuth2": { "id": "REPLACE_GMAIL_CRED_ID", "name": "Gmail account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $('Parse AI Output').item.json.salesforce_lead_id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Sequence_Step__c", "value": 3 }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [3750, 0],
+      "id": "11111111-0000-0000-0000-000000000027",
+      "name": "SF - Step 3 (Sequence Complete)",
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $('Parse AI Output').item.json.salesforce_lead_id }}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              { "fieldId": "Outreach_Sequence_Status__c", "value": "Stopped" }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [2350, 240],
+      "id": "11111111-0000-0000-0000-000000000028",
+      "name": "SF - Mark Low Quality (No Send)",
+      "credentials": {
+        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lead Input Webhook": { "main": [[{ "node": "Normalize Lead Data", "type": "main", "index": 0 }]] },
+    "Normalize Lead Data": { "main": [[{ "node": "SF - Dedup Check", "type": "main", "index": 0 }]] },
+    "SF - Dedup Check": { "main": [[{ "node": "Is New Lead?", "type": "main", "index": 0 }]] },
+    "Is New Lead?": {
+      "main": [
+        [{ "node": "SF - Create Lead", "type": "main", "index": 0 }],
+        [{ "node": "Duplicate - Skip", "type": "main", "index": 0 }]
+      ]
+    },
+    "SF - Create Lead": { "main": [[{ "node": "Hunter - Find Email", "type": "main", "index": 0 }]] },
+    "Hunter - Find Email": {
+      "main": [
+        [{ "node": "Hunter Found Email?", "type": "main", "index": 0 }],
+        [{ "node": "Claude - Guess Email", "type": "main", "index": 0 }]
+      ]
+    },
+    "Hunter Found Email?": {
+      "main": [
+        [{ "node": "Normalize Hunter Result", "type": "main", "index": 0 }],
+        [{ "node": "Claude - Guess Email", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalize Hunter Result": { "main": [[{ "node": "Merge Email Sources", "type": "main", "index": 0 }]] },
+    "Claude - Guess Email": { "main": [[{ "node": "Normalize AI Result", "type": "main", "index": 0 }]] },
+    "Normalize AI Result": { "main": [[{ "node": "Merge Email Sources", "type": "main", "index": 1 }]] },
+    "Merge Email Sources": { "main": [[{ "node": "NeverBounce - Validate", "type": "main", "index": 0 }]] },
+    "NeverBounce - Validate": { "main": [[{ "node": "Email Deliverable?", "type": "main", "index": 0 }]] },
+    "Email Deliverable?": {
+      "main": [
+        [{ "node": "Claude - Score + Write Email", "type": "main", "index": 0 }],
+        [{ "node": "SF - Mark Low Quality (No Send)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Claude - Score + Write Email": { "main": [[{ "node": "Parse AI Output", "type": "main", "index": 0 }]] },
+    "Parse AI Output": { "main": [[{ "node": "SF - Update Enrichment", "type": "main", "index": 0 }]] },
+    "SF - Update Enrichment": { "main": [[{ "node": "Quality Gate (Med/High)", "type": "main", "index": 0 }]] },
+    "Quality Gate (Med/High)": {
+      "main": [
+        [{ "node": "Send Initial Email", "type": "main", "index": 0 }],
+        [{ "node": "SF - Mark Low Quality (No Send)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Initial Email": {
+      "main": [[
+        { "node": "SF - Mark Active (Step 1)", "type": "main", "index": 0 },
+        { "node": "Notify Team - Started", "type": "main", "index": 0 }
+      ]]
+    },
+    "SF - Mark Active (Step 1)": { "main": [[{ "node": "Wait 2 Days", "type": "main", "index": 0 }]] },
+    "Wait 2 Days": { "main": [[{ "node": "Follow-Up 1 (Day 2)", "type": "main", "index": 0 }]] },
+    "Follow-Up 1 (Day 2)": { "main": [[{ "node": "SF - Step 2", "type": "main", "index": 0 }]] },
+    "SF - Step 2": { "main": [[{ "node": "Wait 2 More Days", "type": "main", "index": 0 }]] },
+    "Wait 2 More Days": { "main": [[{ "node": "Follow-Up 2 (Day 4)", "type": "main", "index": 0 }]] },
+    "Follow-Up 2 (Day 4)": { "main": [[{ "node": "SF - Step 3 (Sequence Complete)", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveExecutionProgress": true
+  },
+  "tags": []
+}
