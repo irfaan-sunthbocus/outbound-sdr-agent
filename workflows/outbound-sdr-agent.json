@@ -10,7 +10,10 @@
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
-      "position": [-1200, 300],
+      "position": [
+        -1200,
+        300
+      ],
       "id": "11111111-0000-0000-0000-000000000001",
       "name": "Lead Input Webhook",
       "webhookId": "new-lead-webhook-id"
@@ -21,7 +24,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-1000, 300],
+      "position": [
+        -1000,
+        300
+      ],
       "id": "11111111-0000-0000-0000-000000000002",
       "name": "Normalize Lead Data"
     },
@@ -50,7 +56,10 @@
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [-800, 300],
+      "position": [
+        -800,
+        300
+      ],
       "id": "11111111-0000-0000-0000-000000000003",
       "name": "SF - Dedup Check",
       "alwaysOutputData": true,
@@ -87,7 +96,10 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [-600, 300],
+      "position": [
+        -600,
+        300
+      ],
       "id": "11111111-0000-0000-0000-000000000004",
       "name": "Is New Lead?"
     },
@@ -114,7 +126,10 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [-400, 520],
+      "position": [
+        -400,
+        520
+      ],
       "id": "11111111-0000-0000-0000-000000000005",
       "name": "Duplicate - Skip"
     },
@@ -131,7 +146,10 @@
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [-400, 200],
+      "position": [
+        -400,
+        200
+      ],
       "id": "11111111-0000-0000-0000-000000000006",
       "name": "SF - Create Lead",
       "credentials": {
@@ -167,7 +185,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [-150, 200],
+      "position": [
+        -150,
+        200
+      ],
       "id": "11111111-0000-0000-0000-000000000007",
       "name": "Hunter - Find Email",
       "alwaysOutputData": true,
@@ -205,7 +226,10 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [100, 200],
+      "position": [
+        100,
+        200
+      ],
       "id": "11111111-0000-0000-0000-000000000008",
       "name": "Hunter Found Email?"
     },
@@ -238,7 +262,10 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [350, 100],
+      "position": [
+        350,
+        100
+      ],
       "id": "11111111-0000-0000-0000-000000000009",
       "name": "Normalize Hunter Result"
     },
@@ -269,7 +296,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [350, 320],
+      "position": [
+        350,
+        320
+      ],
       "id": "11111111-0000-0000-0000-000000000010",
       "name": "Claude - Guess Email",
       "credentials": {
@@ -308,7 +338,10 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [600, 320],
+      "position": [
+        600,
+        320
+      ],
       "id": "11111111-0000-0000-0000-000000000011",
       "name": "Normalize AI Result"
     },
@@ -320,7 +353,10 @@
       },
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [850, 200],
+      "position": [
+        850,
+        200
+      ],
       "id": "11111111-0000-0000-0000-000000000012",
       "name": "Merge Email Sources"
     },
@@ -342,7 +378,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [1050, 200],
+      "position": [
+        1050,
+        200
+      ],
       "id": "11111111-0000-0000-0000-000000000013",
       "name": "NeverBounce - Validate",
       "alwaysOutputData": true,
@@ -389,7 +428,10 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [1250, 200],
+      "position": [
+        1250,
+        200
+      ],
       "id": "11111111-0000-0000-0000-000000000014",
       "name": "Email Deliverable?"
     },
@@ -420,7 +462,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [1500, 100],
+      "position": [
+        1500,
+        100
+      ],
       "id": "11111111-0000-0000-0000-000000000015",
       "name": "Claude - Score + Write Email",
       "credentials": {
@@ -436,7 +481,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1700, 100],
+      "position": [
+        1700,
+        100
+      ],
       "id": "11111111-0000-0000-0000-000000000016",
       "name": "Parse AI Output"
     },
@@ -449,19 +497,40 @@
           "email": "={{ $json.email }}",
           "customFieldsUi": {
             "customFieldsValues": [
-              { "fieldId": "AI_Score__c", "value": "={{ $json.icp_score }}" },
-              { "fieldId": "AI_Rationale__c", "value": "={{ $json.rationale }}" },
-              { "fieldId": "Enrichment_Source__c", "value": "={{ $json.enrichment_source }}" },
-              { "fieldId": "Email_Confidence__c", "value": "={{ $json.email_confidence }}" },
-              { "fieldId": "Outreach_Sequence_Status__c", "value": "Pending" },
-              { "fieldId": "Sequence_Step__c", "value": 0 }
+              {
+                "fieldId": "AI_Score__c",
+                "value": "={{ $json.icp_score }}"
+              },
+              {
+                "fieldId": "AI_Rationale__c",
+                "value": "={{ $json.rationale }}"
+              },
+              {
+                "fieldId": "Enrichment_Source__c",
+                "value": "={{ $json.enrichment_source }}"
+              },
+              {
+                "fieldId": "Email_Confidence__c",
+                "value": "={{ $json.email_confidence }}"
+              },
+              {
+                "fieldId": "Outreach_Sequence_Status__c",
+                "value": "Pending"
+              },
+              {
+                "fieldId": "Sequence_Step__c",
+                "value": 0
+              }
             ]
           }
         }
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [1900, 100],
+      "position": [
+        1900,
+        100
+      ],
       "id": "11111111-0000-0000-0000-000000000017",
       "name": "SF - Update Enrichment",
       "credentials": {
@@ -484,13 +553,19 @@
               "id": "gate-1",
               "leftValue": "={{ $('Parse AI Output').item.json.quality_tier }}",
               "rightValue": "high",
-              "operator": { "type": "string", "operation": "equals" }
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
             },
             {
               "id": "gate-2",
               "leftValue": "={{ $('Parse AI Output').item.json.quality_tier }}",
               "rightValue": "medium",
-              "operator": { "type": "string", "operation": "equals" }
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
             }
           ],
           "combinator": "or"
@@ -499,7 +574,10 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [2100, 100],
+      "position": [
+        2100,
+        100
+      ],
       "id": "11111111-0000-0000-0000-000000000018",
       "name": "Quality Gate (Med/High)"
     },
@@ -508,11 +586,16 @@
         "sendTo": "={{ $('Parse AI Output').item.json.email }}",
         "subject": "={{ $('Parse AI Output').item.json.email_subject }}",
         "message": "={{ $('Parse AI Output').item.json.email_body }}",
-        "options": { "appendAttribution": false }
+        "options": {
+          "appendAttribution": false
+        }
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
-      "position": [2350, 0],
+      "position": [
+        2350,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000019",
       "name": "Send Initial Email",
       "webhookId": "send-initial-webhook",
@@ -531,15 +614,24 @@
         "updateFields": {
           "customFieldsUi": {
             "customFieldsValues": [
-              { "fieldId": "Outreach_Sequence_Status__c", "value": "Active" },
-              { "fieldId": "Sequence_Step__c", "value": 1 }
+              {
+                "fieldId": "Outreach_Sequence_Status__c",
+                "value": "Active"
+              },
+              {
+                "fieldId": "Sequence_Step__c",
+                "value": 1
+              }
             ]
           }
         }
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [2550, 0],
+      "position": [
+        2550,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000020",
       "name": "SF - Mark Active (Step 1)",
       "credentials": {
@@ -552,25 +644,41 @@
     {
       "parameters": {
         "select": "channel",
-        "channelId": { "__rl": true, "value": "#sdr-alerts", "mode": "name" },
+        "channelId": {
+          "__rl": true,
+          "value": "#sdr-alerts",
+          "mode": "name"
+        },
         "text": "=:rocket: Outreach started\n\nLead: {{ $('Parse AI Output').item.json.full_name }} ({{ $('Parse AI Output').item.json.title }})\nCompany: {{ $('Parse AI Output').item.json.company }}\nICP Score: {{ $('Parse AI Output').item.json.icp_score }} ({{ $('Parse AI Output').item.json.quality_tier }})\nEmail: {{ $('Parse AI Output').item.json.email }} (via {{ $('Parse AI Output').item.json.enrichment_source }})",
         "otherOptions": {}
       },
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.4,
-      "position": [2550, 160],
+      "position": [
+        2550,
+        160
+      ],
       "id": "11111111-0000-0000-0000-000000000021",
       "name": "Notify Team - Started",
       "webhookId": "slack-started-webhook",
       "credentials": {
-        "slackApi": { "id": "REPLACE_SLACK_CRED_ID", "name": "Slack account" }
+        "slackApi": {
+          "id": "REPLACE_SLACK_CRED_ID",
+          "name": "Slack account"
+        }
       }
     },
     {
-      "parameters": { "amount": 2, "unit": "days" },
+      "parameters": {
+        "amount": 2,
+        "unit": "days"
+      },
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [2750, 0],
+      "position": [
+        2750,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000022",
       "name": "Wait 2 Days",
       "webhookId": "wait-2d-webhook"
@@ -580,16 +688,24 @@
         "sendTo": "={{ $('Parse AI Output').item.json.email }}",
         "subject": "=Re: {{ $('Parse AI Output').item.json.email_subject }}",
         "message": "=Hi {{ $('Parse AI Output').item.json.first_name }},\n\nJust following up on my previous note - would love to show how we could help {{ $('Parse AI Output').item.json.company }} scale outbound without adding headcount.\n\nWorth a quick 15 minutes?\n\nBest",
-        "options": { "appendAttribution": false }
+        "options": {
+          "appendAttribution": false
+        }
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
-      "position": [2950, 0],
+      "position": [
+        2950,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000023",
       "name": "Follow-Up 1 (Day 2)",
       "webhookId": "followup1-webhook",
       "credentials": {
-        "gmailOAuth2": { "id": "REPLACE_GMAIL_CRED_ID", "name": "Gmail account" }
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_CRED_ID",
+          "name": "Gmail account"
+        }
       }
     },
     {
@@ -600,25 +716,40 @@
         "updateFields": {
           "customFieldsUi": {
             "customFieldsValues": [
-              { "fieldId": "Sequence_Step__c", "value": 2 }
+              {
+                "fieldId": "Sequence_Step__c",
+                "value": 2
+              }
             ]
           }
         }
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [3150, 0],
+      "position": [
+        3150,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000024",
       "name": "SF - Step 2",
       "credentials": {
-        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
       }
     },
     {
-      "parameters": { "amount": 2, "unit": "days" },
+      "parameters": {
+        "amount": 2,
+        "unit": "days"
+      },
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [3350, 0],
+      "position": [
+        3350,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000025",
       "name": "Wait 2 More Days",
       "webhookId": "wait-2d-2-webhook"
@@ -628,16 +759,24 @@
         "sendTo": "={{ $('Parse AI Output').item.json.email }}",
         "subject": "=Re: {{ $('Parse AI Output').item.json.email_subject }}",
         "message": "=Hi {{ $('Parse AI Output').item.json.first_name }},\n\nLast note from me - we recently helped a company similar to {{ $('Parse AI Output').item.json.company }} book 30+ meetings in their first month.\n\nOpen to seeing how?\n\nBest",
-        "options": { "appendAttribution": false }
+        "options": {
+          "appendAttribution": false
+        }
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
-      "position": [3550, 0],
+      "position": [
+        3550,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000026",
       "name": "Follow-Up 2 (Day 4)",
       "webhookId": "followup2-webhook",
       "credentials": {
-        "gmailOAuth2": { "id": "REPLACE_GMAIL_CRED_ID", "name": "Gmail account" }
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_CRED_ID",
+          "name": "Gmail account"
+        }
       }
     },
     {
@@ -648,18 +787,27 @@
         "updateFields": {
           "customFieldsUi": {
             "customFieldsValues": [
-              { "fieldId": "Sequence_Step__c", "value": 3 }
+              {
+                "fieldId": "Sequence_Step__c",
+                "value": 3
+              }
             ]
           }
         }
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [3750, 0],
+      "position": [
+        3750,
+        0
+      ],
       "id": "11111111-0000-0000-0000-000000000027",
       "name": "SF - Step 3 (Sequence Complete)",
       "credentials": {
-        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
       }
     },
     {
@@ -670,77 +818,522 @@
         "updateFields": {
           "customFieldsUi": {
             "customFieldsValues": [
-              { "fieldId": "Outreach_Sequence_Status__c", "value": "Stopped" }
+              {
+                "fieldId": "Outreach_Sequence_Status__c",
+                "value": "Stopped"
+              }
             ]
           }
         }
       },
       "type": "n8n-nodes-base.salesforce",
       "typeVersion": 1.1,
-      "position": [2350, 240],
+      "position": [
+        2350,
+        240
+      ],
       "id": "11111111-0000-0000-0000-000000000028",
       "name": "SF - Mark Low Quality (No Send)",
       "credentials": {
-        "salesforceOAuth2Api": { "id": "REPLACE_SF_CRED_ID", "name": "Salesforce account" }
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
       }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "get",
+        "leadId": "={{ $('Parse AI Output').item.json.salesforce_lead_id }}"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        3050,
+        0
+      ],
+      "id": "11111111-0000-0000-0000-000000000029",
+      "name": "SF - Check Status Before FU1",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "still-active-1",
+              "leftValue": "={{ $json.Outreach_Sequence_Status__c }}",
+              "rightValue": "Active",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3150,
+        0
+      ],
+      "id": "11111111-0000-0000-0000-000000000030",
+      "name": "Still Active? (Before FU1)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3150,
+        160
+      ],
+      "id": "11111111-0000-0000-0000-000000000031",
+      "name": "Sequence Halted - Skip FU1"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "get",
+        "leadId": "={{ $('Parse AI Output').item.json.salesforce_lead_id }}"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1.1,
+      "position": [
+        3650,
+        0
+      ],
+      "id": "11111111-0000-0000-0000-000000000032",
+      "name": "SF - Check Status Before FU2",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "REPLACE_SF_CRED_ID",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "still-active-2",
+              "leftValue": "={{ $json.Outreach_Sequence_Status__c }}",
+              "rightValue": "Active",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3750,
+        0
+      ],
+      "id": "11111111-0000-0000-0000-000000000033",
+      "name": "Still Active? (Before FU2)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3750,
+        160
+      ],
+      "id": "11111111-0000-0000-0000-000000000034",
+      "name": "Sequence Halted - Skip FU2"
     }
   ],
   "pinData": {},
   "connections": {
-    "Lead Input Webhook": { "main": [[{ "node": "Normalize Lead Data", "type": "main", "index": 0 }]] },
-    "Normalize Lead Data": { "main": [[{ "node": "SF - Dedup Check", "type": "main", "index": 0 }]] },
-    "SF - Dedup Check": { "main": [[{ "node": "Is New Lead?", "type": "main", "index": 0 }]] },
-    "Is New Lead?": {
+    "Lead Input Webhook": {
       "main": [
-        [{ "node": "SF - Create Lead", "type": "main", "index": 0 }],
-        [{ "node": "Duplicate - Skip", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Normalize Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "SF - Create Lead": { "main": [[{ "node": "Hunter - Find Email", "type": "main", "index": 0 }]] },
+    "Normalize Lead Data": {
+      "main": [
+        [
+          {
+            "node": "SF - Dedup Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SF - Dedup Check": {
+      "main": [
+        [
+          {
+            "node": "Is New Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Lead?": {
+      "main": [
+        [
+          {
+            "node": "SF - Create Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Duplicate - Skip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SF - Create Lead": {
+      "main": [
+        [
+          {
+            "node": "Hunter - Find Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Hunter - Find Email": {
       "main": [
-        [{ "node": "Hunter Found Email?", "type": "main", "index": 0 }],
-        [{ "node": "Claude - Guess Email", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Hunter Found Email?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claude - Guess Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Hunter Found Email?": {
       "main": [
-        [{ "node": "Normalize Hunter Result", "type": "main", "index": 0 }],
-        [{ "node": "Claude - Guess Email", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Normalize Hunter Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claude - Guess Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Normalize Hunter Result": { "main": [[{ "node": "Merge Email Sources", "type": "main", "index": 0 }]] },
-    "Claude - Guess Email": { "main": [[{ "node": "Normalize AI Result", "type": "main", "index": 0 }]] },
-    "Normalize AI Result": { "main": [[{ "node": "Merge Email Sources", "type": "main", "index": 1 }]] },
-    "Merge Email Sources": { "main": [[{ "node": "NeverBounce - Validate", "type": "main", "index": 0 }]] },
-    "NeverBounce - Validate": { "main": [[{ "node": "Email Deliverable?", "type": "main", "index": 0 }]] },
+    "Normalize Hunter Result": {
+      "main": [
+        [
+          {
+            "node": "Merge Email Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude - Guess Email": {
+      "main": [
+        [
+          {
+            "node": "Normalize AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize AI Result": {
+      "main": [
+        [
+          {
+            "node": "Merge Email Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Email Sources": {
+      "main": [
+        [
+          {
+            "node": "NeverBounce - Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NeverBounce - Validate": {
+      "main": [
+        [
+          {
+            "node": "Email Deliverable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Email Deliverable?": {
       "main": [
-        [{ "node": "Claude - Score + Write Email", "type": "main", "index": 0 }],
-        [{ "node": "SF - Mark Low Quality (No Send)", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Claude - Score + Write Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SF - Mark Low Quality (No Send)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Claude - Score + Write Email": { "main": [[{ "node": "Parse AI Output", "type": "main", "index": 0 }]] },
-    "Parse AI Output": { "main": [[{ "node": "SF - Update Enrichment", "type": "main", "index": 0 }]] },
-    "SF - Update Enrichment": { "main": [[{ "node": "Quality Gate (Med/High)", "type": "main", "index": 0 }]] },
+    "Claude - Score + Write Email": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Output": {
+      "main": [
+        [
+          {
+            "node": "SF - Update Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SF - Update Enrichment": {
+      "main": [
+        [
+          {
+            "node": "Quality Gate (Med/High)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Quality Gate (Med/High)": {
       "main": [
-        [{ "node": "Send Initial Email", "type": "main", "index": 0 }],
-        [{ "node": "SF - Mark Low Quality (No Send)", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Send Initial Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SF - Mark Low Quality (No Send)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Send Initial Email": {
-      "main": [[
-        { "node": "SF - Mark Active (Step 1)", "type": "main", "index": 0 },
-        { "node": "Notify Team - Started", "type": "main", "index": 0 }
-      ]]
+      "main": [
+        [
+          {
+            "node": "SF - Mark Active (Step 1)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Team - Started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "SF - Mark Active (Step 1)": { "main": [[{ "node": "Wait 2 Days", "type": "main", "index": 0 }]] },
-    "Wait 2 Days": { "main": [[{ "node": "Follow-Up 1 (Day 2)", "type": "main", "index": 0 }]] },
-    "Follow-Up 1 (Day 2)": { "main": [[{ "node": "SF - Step 2", "type": "main", "index": 0 }]] },
-    "SF - Step 2": { "main": [[{ "node": "Wait 2 More Days", "type": "main", "index": 0 }]] },
-    "Wait 2 More Days": { "main": [[{ "node": "Follow-Up 2 (Day 4)", "type": "main", "index": 0 }]] },
-    "Follow-Up 2 (Day 4)": { "main": [[{ "node": "SF - Step 3 (Sequence Complete)", "type": "main", "index": 0 }]] }
+    "SF - Mark Active (Step 1)": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 Days": {
+      "main": [
+        [
+          {
+            "node": "SF - Check Status Before FU1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-Up 1 (Day 2)": {
+      "main": [
+        [
+          {
+            "node": "SF - Step 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SF - Step 2": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 More Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 More Days": {
+      "main": [
+        [
+          {
+            "node": "SF - Check Status Before FU2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-Up 2 (Day 4)": {
+      "main": [
+        [
+          {
+            "node": "SF - Step 3 (Sequence Complete)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SF - Check Status Before FU1": {
+      "main": [
+        [
+          {
+            "node": "Still Active? (Before FU1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Active? (Before FU1)": {
+      "main": [
+        [
+          {
+            "node": "Follow-Up 1 (Day 2)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sequence Halted - Skip FU1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SF - Check Status Before FU2": {
+      "main": [
+        [
+          {
+            "node": "Still Active? (Before FU2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Active? (Before FU2)": {
+      "main": [
+        [
+          {
+            "node": "Follow-Up 2 (Day 4)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sequence Halted - Skip FU2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
   "settings": {
